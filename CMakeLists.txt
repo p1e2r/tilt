@@ -7,6 +7,11 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
+# Link the C runtime statically everywhere (must be set before SDL3 is added so both agree).
+if(MSVC)
+  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
 # SDL3 is fetched and linked statically: the finished game is one self-contained executable.
 include(FetchContent)
 set(SDL_SHARED OFF CACHE BOOL "" FORCE)
@@ -30,7 +35,6 @@ set_target_properties(tilt PROPERTIES
   MACOSX_BUNDLE_SHORT_VERSION_STRING "1.0")
 if(MSVC)
   target_compile_options(tilt PRIVATE /W3 /utf-8)
-  set_property(TARGET tilt PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 else()
   target_compile_options(tilt PRIVATE -Wall -Wextra)
 endif()
