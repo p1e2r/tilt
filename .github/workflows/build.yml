@@ -1,0 +1,32 @@
+name: build
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libwayland-dev libxkbcommon-dev libegl1-mesa-dev libasound2-dev libpulse-dev
+      - if: runner.os != 'macOS'
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - if: runner.os == 'macOS'
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+      - run: cmake --build build --config Release -j
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - if: runner.os == 'macOS'
+        run: |
+          codesign --force --deep --sign - build/Tilt.app
+          ditto -c -k --keepParent build/Tilt.app Tilt-macOS.zip
+      - if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with: { name: Tilt-macOS, path: Tilt-macOS.zip }
+      - if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with: { name: Tilt-Windows, path: build/Release/Tilt.exe }
+      - if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with: { name: Tilt-Linux, path: build/Tilt }
